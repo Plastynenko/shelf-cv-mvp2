@@ -21,3 +21,74 @@
 в качестве датасета использовался репозиторий: https://github.com/marcusklasson/GroceryStoreDataset/tree/master
 и
 https://github.com/eg4000/SKU110K_CVPR19/blob/master/figures/qualitative.jpg
+
+# Подробнее что сделано, в работе, запуск. 
+
+Прототип (PoC) CV-системы для **детекции товаров на изображениях торговых полок** и
+формирования **структурированного результата (JSON, COCO-like)** через **REST API (FastAPI)**.
+
+Целевая бизнес-задача: автоматизация аудита полок в ритейле (наличие SKU, контроль выкладки, подготовка данных для BI/ERP).
+
+---
+
+## Возможности MVP
+- Детекция объектов на изображении (YOLOv8 через `ultralytics`)
+- Демонстрационная классификация SKU (mapping `class_id -> SKU`)
+- REST API на FastAPI (`/detect`)
+- JSON-ответ в COCO-подобном формате
+- Сохранение визуализации bounding box (для демо)
+
+---
+
+## Ограничения (важно)
+- Используется **предобученная модель** (baseline), без обучения на доменном датасете полок
+- SKU-классификация в текущей версии **демонстрационная** (условный справочник)
+- Few-shot адаптация (дообучение под новые SKU) — в roadmap
+- Метрики качества и нагрузочные замеры (mAP/Precision/Recall/latency) — будут добавлены позже
+
+---
+
+## Быстрый старт
+
+### 1) Установка зависимостей
+> Рекомендуется Python 3.10+ (или ваша версия, совместимая с зависимостями).
+>
+> # Примеры запросов:
+>
+> curl -X POST "http://127.0.0.1:8000/detect" \
+  -H "accept: application/json" \
+  -H "Content-Type: multipart/form-data" \
+  -F "file=@data/samples/example.jpg"
+>
+> # Пример ответов:
+> {
+  "detections": [
+    {
+      "sku": "SKU_01",
+      "confidence": 0.87,
+      "bbox": [x1, y1, x2, y2]
+    }
+  ]
+}
+
+# проектная структура сервиса(в работе):
+shelf-cv-mvp/
+├── README.md
+├── CHANGELOG.md
+├── requirements.txt
+├── app/
+│   ├── main.py        # FastAPI сервис (entrypoint)
+│   ├── config.py      # конфигурация
+│   ├── model.py       # загрузка и инференс модели
+│   ├── schemas.py     # Pydantic-схемы (контракты API)
+│   └── utils.py       # визуализация bbox и вспомогательные функции
+├── data/
+│   └── samples/       # примеры изображений (если добавлены)
+├── outputs/
+│   ├── annotated/     # изображения с bbox
+│   └── json/          # результаты (если сохраняются)
+└── notebooks/
+    └── demo_inference.ipynb
+
+```bash
+pip install -r requirements.txt
